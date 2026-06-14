@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AI预测体育比赛｜数据洪流可视化</title>
+    <!-- ECharts CDN & 字体 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0A0C12;
+            font-family: 'Inter', 'Segoe UI', 'PingFang SC', Roboto, system-ui, -apple-system, sans-serif;
+            color: #EFF3F8;
+            padding: 2rem 1.5rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 头部 */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            border-bottom: 1px solid #2A2E3A;
+            padding-bottom: 2rem;
+        }
+        .header h1 {
+            font-size: 2.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFFFFF, #4F9EFF, #A855F7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.01em;
+        }
+        .header p {
+            font-size: 1.1rem;
+            color: #9CA3AF;
+            margin-top: 0.75rem;
+        }
+        .sub {
+            font-size: 0.9rem;
+            color: #6B7280;
+            margin-top: 0.5rem;
+        }
+
+        /* 图表卡片网格 */
+        .chart-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+        }
+        .card {
+            background: #11161F;
+            border-radius: 2rem;
+            backdrop-filter: blur(2px);
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.6);
+            border: 1px solid #232833;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s;
+            width: 100%;
+            max-width: 650px;
+            flex: 1 1 550px;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 25px 40px -12px #00000080;
+            border-color: #3B4252;
+        }
+        .card-header {
+            padding: 1.2rem 1.5rem 0.2rem 1.5rem;
+            border-bottom: 1px solid #1F2A35;
+        }
+        .card-header h3 {
+            font-size: 1.45rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .card-header .badge {
+            background: #1E2A3A;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 40px;
+            color: #7AA9FF;
+        }
+        .chart-container {
+            width: 100%;
+            height: 320px;
+            padding: 1rem;
+        }
+        .source {
+            padding: 0.8rem 1.5rem 1.2rem 1.5rem;
+            font-size: 0.7rem;
+            border-top: 1px solid #1F2A35;
+            background: #0C1018;
+            color: #8E9AAB;
+        }
+        .source a {
+            color: #5F9EFF;
+            text-decoration: none;
+            word-break: break-all;
+        }
+        .source a:hover {
+            text-decoration: underline;
+        }
+        .inline-metrics {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 1rem 0.5rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .metric-card {
+            background: #0B1018;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            text-align: center;
+            flex: 1;
+            min-width: 140px;
+            border: 1px solid #2A3240;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .metric-number {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #FFFFFF, #80B2FF);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .metric-label {
+            font-size: 0.8rem;
+            color: #B0C4DE;
+            margin-top: 0.3rem;
+        }
+        .counter-digit {
+            font-family: monospace;
+            font-size: 2rem;
+            letter-spacing: 2px;
+        }
+        hr {
+            border-color: #232833;
+            margin: 1rem 0;
+        }
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            font-size: 0.75rem;
+            color: #4B5563;
+            border-top: 1px solid #1F2A35;
+            padding-top: 2rem;
+        }
+        @media (max-width: 700px) {
+            body { padding: 1rem; }
+            .card-header h3 { font-size: 1.2rem; }
+            .metric-number { font-size: 1.6rem; }
+        }
+        .note {
+            font-size: 0.7rem;
+            background: #1E1F2C;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>⚡ AI预测体育比赛<br>「数据洪流」可视化</h1>
+        <p>海量数据 · 指数增长 · 实时推算 — 每一脚传球都变成代码</p>
+        <div class="sub">基于 Stats Perform, Opta, StatsBomb, 千问AI, Kimi 等公开数据 | 交互图表展示AI预测基石</div>
+    </div>
+
+    <div class="chart-grid">
+
+        <!-- 7.2 PB 容量对比 + 9000年4K视频 -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📀 数据仓库 · 7.2 PB 震撼对比 <span class="badge">图表1</span></h3>
+            </div>
+            <div id="chart-pb" class="chart-container"></div>
+            <div class="source">
+                 数据来源：Stats Perform (Opta) 官方产品页<br>
+                               📌 7.2 Petabyte = 可同时观看 9,000 年 4K 超高清影片 | 视觉柱状对比 (PB)
+            </div>
+        </div>
+
+        <!-- 动态计数器 10亿数据点/年 + 动画 -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📡 每年采集数据量 <span class="badge">图表2 · 动态计数器</span></h3>
+            </div>
+            <div style="padding: 1rem; text-align: center;">
+                <div id="counterBox" style="background: #01060E; border-radius: 2rem; padding: 1.5rem; border: 1px solid #2D3748;">
+                    <div style="font-size: 0.9rem; color: #9CA3AF; letter-spacing: 1px;">INDEPENDENT DATA POINTS / YEAR</div>
+                    <div id="animatedCount" style="font-size: 3rem; font-weight: 800; font-family: monospace; color: #6EE7FF; text-shadow: 0 0 5px #3b82f6;">0</div>
+                    <div style="font-size: 1.5rem; font-weight: 600;">+ 数据点/年</div>
+                    <div style="margin-top: 1rem; font-size: 0.8rem; background: #1A202C; border-radius: 30px; padding: 0.3rem; width: fit-content; margin-inline: auto;">覆盖 20+ 运动 & 3900+ 赛事</div>
+                </div>
+            </div>
+            <div class="source">
+                🔗 Stats Perform 年度报告  & 官方技术白皮书<br>
+                <a href="https://www.statsperform.com/zh/insights/opta-by-stats-perform-global-leader-ai-sports-data-analytics/" target="_blank">同来源链接</a> | 每年超过 1,000,000,000 条独立数据点
+            </div>
+        </div>
+
+        <!-- 1986→2026 阶梯柱状图 (对数刻度) -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📈 三十年间数据密度暴涨 <span class="badge">图表3 · 对数尺度</span></h3>
+            </div>
+            <div id="chart-growth" class="chart-container"></div>
+            <div class="source">
+                🔗 Sports Video Group 专访 Opta 高管 (2026年6月)<br>
+                               📈 1986: 50–60点/场 → 2026: 380万点/场，增长 76,000倍 (对数坐标)
+            </div>
+        </div>
+
+        <!-- 爆炸拆分信息图 (每场比赛13000点 + 35变量/动作) 使用双仪表风格+echarts圆环 -->
+        <div class="card">
+            <div class="card-header">
+                <h3>⚙️ 一场比赛 · 数据爆炸拆分 <span class="badge">图表4</span></h3>
+            </div>
+            <div class="inline-metrics">
+                <div class="metric-card">
+                    <div class="metric-number">13,000</div>
+                    <div class="metric-label">实时数据点 / 场 (Opta Vision)</div>
+                    <div style="font-size:0.7rem; color:#6b94c9;">核心+球员追踪+战术帧</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-number">35</div>
+                    <div class="metric-label">变量 / 单个动作</div>
+                    <div style="font-size:0.7rem; color:#6b94c9;">传球·射门·抢断·压力等级</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-number">3,400+</div>
+                    <div class="metric-label">事件数据 / 场 (StatsBomb)</div>
+                    <div style="font-size:0.7rem; color:#6b94c9;">含冻结帧位置数据</div>
+                </div>
+            </div>
+            <div id="chart-split" style="height: 200px; width: 100%; margin-top: -1rem;"></div>
+            <div class="source">
+                🔗 Stats Perform Opta Vision & StatsBomb 官方技术说明<br>
+                🧩 每场比赛拆解为动作颗粒，结合球员空间坐标，AI模型全面量化
+            </div>
+        </div>
+
+        <!-- 各模型训练数据规模对比（对数条） -->
+        <div class="card">
+            <div class="card-header">
+                <h3>🧠 模型训练 · 数据胃容量 <span class="badge">图表5 · 对数条形图</span></h3>
+            </div>
+            <div id="chart-training" class="chart-container"></div>
+            <div class="source">
+                🔗 “球老大”引擎技术白皮书 / NCAA学术基准测试 / 职业网球ML框架<br>
+                📊 球老大：>10亿赛事数据；NCAA：19,739场(2021-25)；ATP网球：57,000场 (2003-2024)<br>
+                ⚠️ 纵轴采用对数刻度展示巨大量级差异
+            </div>
+        </div>
+
+        <!-- 雷达图 AI预测输入维度 (基础/进阶/魔鬼细节) -->
+        <div class="card">
+            <div class="card-header">
+                <h3>🌍 量化一切 · AI预测输入维度 <span class="badge">图表6 · 雷达图</span></h3>
+            </div>
+            <div id="chart-radar" class="chart-container"></div>
+            <div class="source">
+                🔗 千问AI 预测发布会 / Kimi 世界杯分析报告<br>
+                📌 基础维度：球队实力/伤病/历史交锋；进阶维度：xG/xA/防守压力；魔鬼维度：海拔、气温湿度、草皮、裁判风格、休息天数<br>
+                🌡️ 海拔案例：墨西哥城2200米 → 模型量化高原惩罚
+            </div>
+        </div>
+
+        <!-- 实时数据流吞吐量 + 300子Agent集群示意 (架构仪表) -->
+        <div class="card">
+            <div class="card-header">
+                <h3>⚡ 实时流处理 · 每秒12万事件 <span class="badge">图表7 · 集群指标</span></h3>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.5rem;">
+                <div class="metric-card" style="background: #0E1422;">
+                    <div class="metric-number" style="font-size: 2rem;">120,000</div>
+                    <div class="metric-label">事件/秒 (Apache Kafka)</div>
+                    <div style="font-size: 0.65rem;">热刺vs曼城实时调权案例↑命中率84.7%</div>
+                </div>
+                <div class="metric-card" style="background: #0E1422;">
+                    <div class="metric-number" style="font-size: 2rem;">300</div>
+                    <div class="metric-label">子Agent 并行集群</div>
+                    <div style="font-size: 0.65rem;">Kimi 2026世界杯 · 104场Agent集群预测</div>
+                </div>
+            </div>
+            <div id="chart-stream" style="height: 180px; width: 100%;"></div>
+            <div class="source">
+                🔗 Kimi 2026世界杯预测发布会 & Apache Kafka 实时架构案例<br>
+                🚀 每秒处理12万事件，结合实时态势动态调整权重，300 Agent 同时推演比赛进程
+            </div>
+        </div>
+    </div>
+    <footer>
+        ⚡ 数据新闻 · 第一部分 「AI凭什么预测比赛」| 交互图表基于真实行业数据 | 预测模型无法保证100%准确，仅展示技术潜力
+    </footer>
+</div>
+
+<script>
+    (function() {
+        // ========= 7.2PB 对比条形图（PB量级对比） =========
+        const chartPb = echarts.init(document.getElementById('chart-pb'));
+        chartPb.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b}: {c} PB' },
+            grid: { containLabel: true, left: '8%', right: '5%' },
+            xAxis: { type: 'value', name: '容量 (PB)', nameStyle: { color: '#aaa' }, axisLabel: { color: '#ccc' } },
+            yAxis: { type: 'category', data: ['Opta 数据档案库', '对比: 电影爱好者硬盘(5TB≈0.005PB)', '大型云存储集群(参考)'], axisLabel: { color: '#ddd', fontSize: 11 } },
+            series: [{
+                data: [7.2, 0.005, 1.0],
+                type: 'bar',
+                barWidth: '35%',
+                itemStyle: { borderRadius: [0, 8, 8, 0], color: '#3B82F6', shadowColor: '#3b82f680' },
+                label: { show: true, position: 'right', formatter: '{c} PB', color: '#90caf9' }
+            }],
+            title: { show: false },
+            backgroundColor: 'transparent'
+        });
+        // 额外添加标注（echarts graphic）
+        chartPb.setOption({
+            graphic: [{
+                type: 'text', left: 'center', top: 20, style: { text: '📀 7.2 PB = 9,000年 4K视频流', fill: '#bbd9ff', fontSize: 12, fontWeight: 'bold' }, z: 100
+            }]
+        });
+
+        // ========= 动态计数器 (10亿) =========
+        let countEl = document.getElementById('animatedCount');
+        let targetNumber = 1000000000;
+        let currentNumber = 0;
+        let duration = 2000; // 2秒滚动
+        let stepTime = 20;
+        let steps = duration / stepTime;
+        let increment = targetNumber / steps;
+        let timer = setInterval(() => {
+            currentNumber += increment;
+            if (currentNumber >= targetNumber) {
+                currentNumber = targetNumber;
+                clearInterval(timer);
+            }
+            countEl.innerText = Math.floor(currentNumber).toLocaleString('en-US');
+        }, stepTime);
+
+        // ========= 增长阶梯图 对数Y轴 (1986,2006,2026) =========
+        const chartGrowth = echarts.init(document.getElementById('chart-growth'));
+        chartGrowth.setOption({
+            tooltip: { trigger: 'axis', formatter: '年份 {b}<br/>数据点/场: {c}' },
+            xAxis: { type: 'category', data: ['1986 (VHS时代)', '2006 (半自动)', '2026 (AI光学)'], axisLabel: { rotate: 15, color: '#ccc' } },
+            yAxis: { type: 'log', name: '数据点数量 (对数刻度)', nameLocation: 'middle', nameGap: 45, axisLabel: { color: '#ccc' } },
+            series: [{
+                data: [55, 1200, 3800000],
+                type: 'bar',
+                itemStyle: { borderRadius: [6,6,0,0], color: '#F97316', shadowBlur: 8 },
+                label: { show: true, position: 'top', formatter: (p) => p.value.toLocaleString() + ' 点/场', color: '#FFB347' }
+            }],
+            backgroundColor: 'transparent'
+        });
+
+        // ========= 辅助echarts圆环增强“爆炸拆分”感觉，展示组成部分: 13k核心点 & 35变量/动作 & 其他 ======
+        const chartSplit = echarts.init(document.getElementById('chart-split'));
+        chartSplit.setOption({
+            tooltip: { trigger: 'item' },
+            series: [{
+                name: '数据维度分布', type: 'pie', radius: ['45%', '70%'], avoidLabelOverlap: false,
+                label: { show: true, formatter: '{b}: {d}%', color: '#eee' },
+                data: [
+                    { value: 13000, name: '实时追踪点/场', itemStyle: { color: '#3B82F6' } },
+                    { value: 35, name: '每动作变量数 (深度)', itemStyle: { color: '#A855F7' } },
+                    { value: 3400, name: 'StatsBomb 事件数据', itemStyle: { color: '#10B981' } }
+                ],
+                emphasis: { scale: true }
+            }],
+            graphic: [{ type: 'text', left: 'center', top: 'center', style: { text: '数据爆炸', fill: '#9ec8ff', fontSize: 14 } }]
+        });
+
+        // ========= 训练数据规模对比（对数条形图） =========
+        const chartTrain = echarts.init(document.getElementById('chart-training'));
+        chartTrain.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (params) => {
+                let val = params[0].value;
+                if(val >= 1e9) return `${params[0].name}: ${(val/1e9).toFixed(1)}亿条数据`;
+                return `${params[0].name}: ${val.toLocaleString()} 场/条`;
+            }},
+            xAxis: { type: 'log', name: '数据量 (对数尺度: 10^1 ~ 10^9)', nameLocation: 'middle', nameGap: 30, axisLabel: { color: '#ccc' } },
+            yAxis: { type: 'category', data: ['球老大引擎', 'NCAA大学篮球', '职业网球(ATP)'], axisLabel: { color: '#eee' } },
+            series: [{
+                data: [1000000000, 19739, 57000],
+                type: 'bar',
+                barWidth: '30%',
+                itemStyle: { color: '#8B5CF6', borderRadius: [0, 8, 8, 0] },
+                label: { show: true, position: 'right', formatter: (p) => {
+                    let v = p.value;
+                    if(v >= 1e9) return (v/1e9).toFixed(1) + '亿';
+                    return v.toLocaleString();
+                }, color: '#D9B6FF' }
+            }],
+            backgroundColor: 'transparent'
+        });
+
+        // ========= 雷达图展示三个维度 (基础/进阶/魔鬼细节) 使用模拟相对丰富度 =========
+        const chartRadar = echarts.init(document.getElementById('chart-radar'));
+        chartRadar.setOption({
+            radar: {
+                indicator: [
+                    { name: '基础维度\n(球队/伤病/交锋)', max: 10 },
+                    { name: '进阶指标\n(xG/xA/防守压力)', max: 10 },
+                    { name: '环境魔鬼细节\n(海拔/气温/草皮/裁判)', max: 10 }
+                ],
+                shape: 'circle', center: ['50%', '50%'], radius: '65%',
+                name: { textStyle: { color: '#b9d9ff', fontSize: 10 } },
+                splitArea: { areaStyle: { color: ['rgba(59,130,246,0.08)', 'rgba(37,99,235,0.02)'] } }
+            },
+            series: [{
+                type: 'radar',
+                data: [{ value: [9.2, 9.5, 8.7], name: 'AI模型覆盖强度', areaStyle: { color: 'rgba(79,158,255,0.2)' }, lineStyle: { color: '#4F9EFF', width: 2 }, itemStyle: { color: '#FACC15' } }],
+                symbolSize: 8,
+                label: { show: true, formatter: '高精度量化', color: '#b0d4ff' }
+            }],
+            title: { show: false },
+            backgroundColor: 'transparent'
+        });
+        // 补充文本说明
+        chartRadar.setOption({
+            graphic: [{
+                type: 'text', left: 'center', bottom: 5, style: { text: '▲ 海拔2200米→高原惩罚量化  |  ▲ 裁判尺度计入动态胜率', fill: '#9BB9E0', fontSize: 9, fontStyle: 'italic' }, z: 100
+            }]
+        });
+
+        // ========= 实时流吞吐量模拟折线图+集群指示 =========
+        const chartStream = echarts.init(document.getElementById('chart-stream'));
+        // 模拟实时事件流曲线展现 12万/秒 高吞吐
+        let times = ['0s', '15s', '30s', '45s', '60s', '75s', '90s'];
+        let eventsPerSec = [115000, 119000, 120500, 121000, 120200, 119800, 120500];
+        chartStream.setOption({
+            tooltip: { trigger: 'axis', formatter: '事件吞吐: {c} 事件/秒' },
+            xAxis: { type: 'category', data: times, name: '模拟实时赛程推进', axisLabel: { color: '#aaa' } },
+            yAxis: { type: 'value', name: '事件处理 (events/sec)', axisLabel: { color: '#ddd' } },
+            series: [{
+                data: eventsPerSec, type: 'line', smooth: true, lineStyle: { color: '#F97316', width: 3 }, areaStyle: { opacity: 0.2, color: '#F97316' },
+                symbol: 'circle', symbolSize: 8, itemStyle: { color: '#FFB347' }
+            }],
+            title: { show: false },
+            backgroundColor: 'transparent'
+        });
+
+        // 附加注解图层：300 Agent文本标记
+        const containerAgent = document.getElementById('chart-stream').parentNode;
+        // 动态添加一个agent提示
+        let agentNote = document.createElement('div');
+        agentNote.style.textAlign = 'center';
+        agentNote.style.fontSize = '0.7rem';
+        agentNote.style.marginTop = '-0.5rem';
+        agentNote.style.color = '#9CA3AF';
+        agentNote.innerText = '⚙️ Kimi 子Agent集群: 300个模型并行推演104场世界杯赛事 | 实时调权凯恩进球权重案例↓12.3%';
+        document.querySelector('#chart-stream').parentNode.appendChild(agentNote);
+        
+        // 另外针对图表4手动增加解释
+        const splitCard = document.querySelector('#chart-split').closest('.card');
+        if(splitCard) {
+            let infoDiv = document.createElement('div');
+            infoDiv.className = 'source';
+            infoDiv.style.borderTop = 'none';
+            infoDiv.style.paddingTop = '0';
+            infoDiv.innerHTML = '💡 爆炸信息图：Opta Vision 每场比赛13,000个核心数据点 + 每个动作35个变量深度分析 + StatsBomb 3,400+事件及全场位置冻结帧。';
+            // 避免重复添加，找位置
+            let oldSource = splitCard.querySelector('.source');
+            if(oldSource) oldSource.before(infoDiv);
+        }
+    })();
+</script>
+
+<!-- 确保图表容器全部自适应 -->
+</body>
+</html>
